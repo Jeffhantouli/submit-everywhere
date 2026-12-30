@@ -1,7 +1,7 @@
 {
   "name": "submit-everywhere",
   "version": "2.5.0",
-  "description": "Autonomous backlink & directory launch engine: 1-command site analyzer & GEO auto-fixer, live GitHub + web target discovery, multi-step Playwright + AgentMail runner, outreach + reply tracker, HTML Mission Control dashboard, and 10-tool stateful MCP server.",
+  "description": "Give your AI agent your website URL: finds matching directories, awesome lists & newsletters, submits via Browser + AgentMail, clicks verification emails, and verifies live HTML backlinks.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -15,7 +15,6 @@
     "skills/",
     "templates/",
     "examples/",
-    "assets/",
     "AGENTS.md",
     "PROMPT.md",
     "README.md",

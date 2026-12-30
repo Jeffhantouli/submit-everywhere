@@ -1,56 +1,32 @@
 # submit-everywhere
 
-**The open-source autonomous backlink, directory & launch-sweep engine** — **1-command site analyzer & readiness audit**, **interactive HTML Mission Control dashboard**, **stateful MCP server** (Claude Code, Cursor, Codex, Replit Agent), **243 DNS-verified baseline targets + competitor backlink mirroring**, and a **Playwright + [AgentMail](https://agentmail.to) autonomous runner**. Zero mandatory runtime dependencies. MIT licensed.
+Give your AI agent your website URL. It finds directories, GitHub awesome lists, and newsletters that fit your product, creates a dedicated [AgentMail](https://agentmail.to) inbox, submits your site in batches, clicks the verification emails, and checks which backlinks actually went live.
 
-<p align="center">
-  <img src="./assets/mission-control-preview.svg" alt="submit-everywhere v2.0 CLI and HTML Mission Control Dashboard" width="100%" />
-</p>
+Works with **Claude Code, Cursor, Codex, Replit Agent, OpenClaw**, or straight from your terminal. Zero mandatory dependencies. MIT licensed.
 
 ---
 
-## Why `submit-everywhere` Instead of Agencies or Static Spreadsheets?
+## What It Actually Does
 
-| | Manual Launch | Paid Submission Agencies ($199–$399) | **submit-everywhere (Free, MIT)** |
-|---|---|---|---|
-| **Time spent** | 15–25 hours of form grinding | Wait 1–2 weeks for a spreadsheet | **Runs in minutes**, wave by wave |
-| **Targets tailored to your niche** | Hand-googled | Same generic 50-site list for everyone | **243 DNS-verified baseline + 40+ competitor-mirroring & niche queries** |
-| **Email verification spam** | Floods your personal inbox | Opaque agency inbox you don't own | **Dedicated AgentMail inbox** auto-verifies OTPs & magic links |
-| **Pre-launch GEO & SEO check** | None | None | **0–100 Launch & AI-Search Readiness Audit** (OG, JSON-LD, `/llms.txt`, AI bots) |
-| **Proof links are actually live** | Manual checking | "Submitted" with zero HTML proof | **Real HTTP + HTML `<a>` anchor verifier** (`unqualified` vs `nofollow/ugc`) |
-| **Crash-proof agent resume** | N/A | N/A | **Stateful MCP Server** + live offline **HTML Mission Control Dashboard** |
+1. **Reads your website first** — Visits your URL, downloads your logo and preview image, writes short and long descriptions for directory forms, and checks whether your site is missing basics directories and AI search engines look for (`og:image`, favicon, JSON-LD, `/llms.txt`, `robots.txt`). If any are missing, it generates ready-to-use files in `.submit-everywhere/fixes/`.
+2. **Builds a target list for your exact business** — Starts from **243 live-checked directories, review sites, MCP/plugin registries, awesome lists, and newsletters**, filters out categories that do not fit your product, then runs live GitHub and web searches to find niche directories and sites where your competitors are already listed.
+3. **Submits in waves using AgentMail** — Creates a dedicated AgentMail inbox (`launches@...`) so your personal email stays clean. Submits site by site, automatically clicks verification links and enters OTP codes from AgentMail. Whenever a site hits a CAPTCHA, paid checkout, or personal GitHub/X login, it logs the direct link under **Needs Manual Action** (or **Paid Only**) and moves on.
+4. **Verifies which links are real** — Fetches every `Live` URL, checks the actual HTML `<a href>` tag pointing to your domain, records whether it is unqualified (`dofollow`) or `nofollow`/`ugc`, and saves a local searchable `report.html` and `backlink-tracker.csv`.
 
 ---
 
-## 30-Second Quick Start
+## Quick Start
 
-Requires **Node.js >= 18.18.0** (zero `npm install` needed for core CLI, MCP server, readiness audit, dashboard, and verifier):
+Requires **Node.js 18.18+**. No `git clone` or `npm install` needed.
 
-### 1. Zero-Clone 1-Line Launch: Analyze, Audit & Generate GEO Fixes
-```bash
-npx -y github:Jeffhantouli/submit-everywhere init https://yourwebsite.com \
-  --competitors "CompetitorA,CompetitorB,CompetitorC"
-```
+### Option A: Use with Claude Code, Cursor, Codex, or OpenClaw (Recommended)
 
-In ~10 seconds (zero API keys, zero `git clone`), this automatically:
-1. Crawls your live site (`<title>`, meta/OG tags, H1/H2s, JSON-LD, `/robots.txt`, `/llms.txt`, `/sitemap.xml`).
-2. Downloads your **logo & OG preview image** into `.submit-everywhere/assets/` ready for directory uploads.
-3. Scores your **Launch & AI-Search Readiness (0–100)** and auto-generates ready-to-drop **`.submit-everywhere/fixes/llms.txt`**, **`schema.jsonld`**, and **`robots-ai-snippet.txt`**.
-4. Auto-writes **`.submit-everywhere/product-brief.md`** with 40 / 60 / 160 / 500-char copy buckets and 3 angle variants.
-5. Ranks all **243 DNS-verified baseline targets**, writes **40+ tailored competitor-mirroring & niche queries**, and renders **`.submit-everywhere/report.html`** (open it in any browser!).
-
-### 2. Discover Live Niche Directories & Active GitHub `awesome-*` Lists
-```bash
-npx -y github:Jeffhantouli/submit-everywhere discover --live
-```
-Queries GitHub's public Search API (filtering out dead/archived repos) and live web search across your niche + competitor-mirroring queries, verifies DNS liveness, deduplicates by domain, and appends brand-new business-specific targets straight into `.submit-everywhere/backlink-tracker.csv`.
-
-### 3. Run With Any AI Coding Agent (10-Tool Stateful MCP Server + Skill)
-Install the Agent Skill across Claude Code, Cursor, Codex, and OpenClaw:
+Install the skill:
 ```bash
 npx skills add Jeffhantouli/submit-everywhere
 ```
 
-Or connect the **10-tool stateful MCP server** (zero `git clone`, crash-proof resume across context compactions) in `.cursor/mcp.json` or Claude Code:
+Add the MCP servers to `.cursor/mcp.json` or your Claude Code MCP config so your agent keeps tracker state across long runs:
 ```json
 {
   "mcpServers": {
@@ -71,105 +47,99 @@ Or connect the **10-tool stateful MCP server** (zero `git clone`, crash-proof re
 }
 ```
 
-Then tell your agent:
-> *"Run submit-everywhere for https://yourwebsite.com — run live discovery, mirror our competitors' listings, maximize legitimate free links across waves, auto-verify via AgentMail, and verify every live HTML anchor."*
+Then ask your agent:
+> Run submit-everywhere for https://yourwebsite.com. Find directories where our competitors are listed, submit to free sites in waves using AgentMail, and verify every live link.
 
-### 4. Or Run Headless With the Multi-Step Playwright + AgentMail Engine
+### Option B: Run From Your Terminal
+
 ```bash
-# Preview the exact wave plan first (zero browser needed)
+# 1. Analyze your site, check readiness, seed matching directories, and build report.html
+npx -y github:Jeffhantouli/submit-everywhere init https://yourwebsite.com \
+  --competitors "CompetitorA,CompetitorB"
+
+# 2. Find extra live GitHub awesome lists and niche directories for your category
+npx -y github:Jeffhantouli/submit-everywhere discover --live
+
+# 3. Preview the first wave before opening a browser
 npx -y github:Jeffhantouli/submit-everywhere run --wave 1 --limit 15 --dry-run
 
-# Execute live multi-step signup -> AgentMail verify -> submit (optional OPENAI_API_KEY for LLM field mapping)
+# 4. Run the Playwright + AgentMail browser submitter (optional)
 npm install -D playwright && npx playwright install chromium
 AGENTMAIL_API_KEY=your_key npx -y github:Jeffhantouli/submit-everywhere run --wave 1 --limit 15
-```
-Handles multi-step flows automatically: clicks "Submit / Sign up" CTAs, creates per-site credentials (stored locally with mode `0600` in gitignored `.submit-everywhere/credentials.json`), polls AgentMail for magic links & OTP codes, uploads downloaded assets, saves proof screenshots, and logs CAPTCHAs/paid/OAuth cleanly.
 
-### 5. Wave 4 Newsletter Outreach, Reply Tracking & Live HTML Verification
-```bash
-# Preview a tailored 1-paragraph editor pitch (safe dry-run by default)
-npx -y github:Jeffhantouli/submit-everywhere outreach --site "TLDR AI"
-
-# Send via your AgentMail inbox & check human editor replies later
-AGENTMAIL_API_KEY=your_key npx -y github:Jeffhantouli/submit-everywhere outreach --site "TLDR AI" --to tips@tldr.tech --send
-AGENTMAIL_API_KEY=your_key npx -y github:Jeffhantouli/submit-everywhere outreach --check-replies
-
-# Verify real HTTP status & HTML <a> anchors for every Live URL
+# 5. Check every Live URL's real HTML <a> link and refresh report.html
 npx -y github:Jeffhantouli/submit-everywhere verify
 ```
 
+### Option C: Copy-Paste Prompt (No Setup)
+
+Open [`PROMPT.md`](./PROMPT.md), paste your website URL at the top, and run it in any agent that has a browser and AgentMail connected.
+
 ---
 
-## Built-In Stateful MCP Tools (10 Tools)
+## Commands
 
-| Tool | What It Does |
+| Command | What it does |
 |---|---|
-| `analyze_site` | Crawls URL, downloads brand assets, audits Readiness (0–100), generates GEO fixes (`llms.txt`, `schema.jsonld`), seeds ranked targets, builds `report.html`. |
-| `discover_live_targets` | Queries GitHub Search API (active `awesome-*` repos) + live web search, verifies DNS, deduplicates, and appends new niche targets to CSV. |
-| `get_campaign_status` | Live counts (verified live, unqualified dofollow, nofollow, pending, human action, paid, remaining). |
-| `next_wave` | Returns the next batch of unsubmitted targets + pre-sized copy buckets & local asset paths for crash-proof resume. |
-| `record_submission` | Atomically updates `backlink-tracker.csv`, `backlink-tracker.md`, and `report.html` after each site. |
-| `generate_discovery_queries` | Generates 40+ tailored search dorks across 7 channels (vertical directories, competitor mirroring, listicles, GitHub awesome lists, newsletters, ecosystems, local). |
-| `add_discovered_targets` | Deduplicates by domain and merges newly discovered niche targets into `backlink-tracker.csv`. |
-| `draft_or_send_outreach` | Drafts tailored Wave 4 newsletter/listicle pitches, sends via AgentMail on explicit approval, or checks human editor replies. |
-| `verify_backlinks` | Runs concurrent HTTP + HTML `<a>` anchor verification across all `Live` URLs and refreshes `report.html`. |
-| `generate_dashboard` | Rebuilds the offline self-contained HTML Mission Control Dashboard (`report.html`). |
+| `init <url>` | Crawls your site, downloads logo/OG image, audits SEO/GEO basics, generates `fixes/` (`llms.txt`, `schema.jsonld`), seeds matched directories, and writes `report.html`. |
+| `discover [--live]` | Prints 40+ tailored search queries, or with `--live` searches GitHub and the web and appends new live domains directly into `backlink-tracker.csv`. |
+| `next [--wave 1] [--batch 10]` | Lists the next unsubmitted targets from your tracker. |
+| `run [--wave 1] [--limit 10] [--dry-run]` | Runs the multi-step Playwright + AgentMail browser runner (navigates signup/submit links, saves per-site credentials locally in gitignored `credentials.json`, verifies AgentMail links/OTPs, saves screenshots). |
+| `outreach --site "<Name>" [--to email] [--send] [--check-replies]` | Drafts a short newsletter/listicle pitch (preview by default, sends via AgentMail only with `--send`, or checks human replies with `--check-replies`). |
+| `verify [--domain yoursite.com]` | Fetches every `Live` URL, inspects the actual HTML `<a>` anchor and `rel` attribute, and updates `backlink-tracker.csv` and `report.html`. |
+| `dashboard` | Rebuilds the local offline `report.html` from `backlink-tracker.csv`. |
+| `mcp` | Starts the stdio MCP server (10 tools) for Claude Code, Cursor, Codex, and Replit Agent. |
+| `check-dns` | Checks that all 243 baseline domains in `data/directories.json` still resolve. |
 
 ---
 
-## What's Inside the 243 DNS-Verified Baseline Catalog
+## MCP Tools
 
-Every domain in [`data/directories.json`](./data/directories.json) is live-checked (`node bin/submit-everywhere.mjs check-dns`) across 14 tiers — and serves only as the **starting floor** before live tailored niche & competitor-mirroring discovery:
+When connected via `mcp`, your agent gets 10 stateful tools:
 
-- **42** SaaS, Alternative & Review Platforms (AlternativeTo, SaaSHub, G2, Capterra, SourceForge, Slashdot, Crunchbase, F6S, TrustRadius...)
-- **29** AI Tool Directories (TAAFT, Futurepedia, Toolify, FutureTools, TopAI.tools, Supertools, AIxploria, Dang.ai...)
-- **29** High-DR Content & Profile Platforms (Dev.to, Hashnode, Substack, GitHub, GitLab, Hugging Face, SlideShare, Behance...)
-- **21** Tech & Founder Newsletters (TLDR, TLDR AI, iOS Dev Weekly, React Native Newsletter, Ben's Bites, ByteByteGo, Dense Discovery...)
-- **20** MCP, Agent & Plugin Registries (Official MCP Registry, Smithery, Glama, MCP.so, MCP Market, Cursor Marketplace, Claude Plugin Directory, skills.sh, llms.txt...)
-- **18** Communities & Forums · **16** Flagship Launchpads · **15** Indie Launch Boards · **13** Press & Business Directories · **10** Active GitHub Awesome Lists · **10** Integration Marketplaces · **8** Design & Martech Showcases · **7** No-Code Directories · **5** Dev/OSS Indexes
-
----
-
-## Repository Structure
-
-```text
-submit-everywhere/
-├── bin/submit-everywhere.mjs         # Unified CLI (init, discover, next, run, verify, dashboard, mcp, check-dns)
-├── src/
-│   ├── site-analyzer.mjs             # Live site crawler, asset downloader, 0-100 readiness audit & scorer
-│   ├── dashboard.mjs                 # Self-contained offline HTML Mission Control dashboard generator
-│   ├── mcp-server.mjs                # Zero-dependency JSON-RPC 2.0 stdio MCP server (8 stateful tools)
-│   ├── agentmail.mjs                 # AgentMail REST v0 client + OTP / magic-link extractor
-│   └── runner.mjs                    # Autonomous Playwright + AgentMail + optional LLM form runner
-├── skills/submit-everywhere/SKILL.md # Installable Agent Skill
-├── AGENTS.md                         # Universal instructions for Codex, Cursor, Claude Code, Replit, OpenClaw
-├── PROMPT.md                         # Zero-setup copy-paste prompt
-├── data/directories.json             # 243 DNS-verified baseline targets across 14 tiers
-├── scripts/                          # Standalone zero-dependency verifier, summary, discovery & DNS scripts
-├── templates/                        # Product brief & CSV/Markdown tracker templates
-├── examples/                         # Claude Code, Cursor MCP & Replit Agent setup guides
-└── tests/                            # Automated Node.js test suite (`npm test`)
-```
+- `analyze_site` — Crawl URL, audit readiness, generate `fixes/`, seed tracker, build `report.html`.
+- `discover_live_targets` — Search GitHub active awesome lists and web directories, verify DNS, append unique targets.
+- `generate_discovery_queries` — Build 40+ niche and competitor-mirroring search queries.
+- `add_discovered_targets` — Deduplicate and append new targets into `backlink-tracker.csv`.
+- `next_wave` — Pull the next unsubmitted batch plus copy buckets and local image paths.
+- `record_submission` — Save each target's status (`Live`, `Pending Review`, `Outreach Sent`, `Needs Human Action`, `Paid Only`) and refresh `report.html`.
+- `draft_or_send_outreach` — Draft or send newsletter/blog pitches via AgentMail and check editor replies.
+- `verify_backlinks` — Verify real HTTP status and HTML `<a>` links across all `Live` URLs.
+- `get_campaign_status` — Return current counts across all statuses.
+- `generate_dashboard` — Rebuild `report.html` and `backlink-tracker.md`.
 
 ---
 
-## Guardrails Built In
+## Guardrails
 
-- **No silent spend:** Paid-only directories are logged under `Paid Only` with price for founder review — never checked out automatically.
-- **No spam link farms:** Targets real, indexed sites and verifies live HTML anchors instead of dumping links onto dead farms.
-- **No stalling:** CAPTCHAs and personal OAuth walls are logged under `Needs Quick Human Action` with 1-click links in `report.html` so execution never stalls.
-- **No leaked personal inbox:** Every signup, OTP, and outreach email routes through a dedicated AgentMail inbox.
+- **Never spends money:** Paid directories are logged under `Paid Only` with their price for you to review later.
+- **Never gets stuck:** CAPTCHAs and personal OAuth logins go into `Needs Human Action` with the direct link so the run continues.
+- **No fake "Live" links:** A listing is only verified once `verify` confirms an actual `<a href>` to your domain in the page HTML.
+- **Credentials stay local:** If the browser runner creates directory accounts, credentials are written with `0600` permissions inside a gitignored `.submit-everywhere/credentials.json`.
 
 ---
 
-## Contributing & Testing
+## What's in the Baseline List (243 Live-Checked Targets)
+
+`data/directories.json` gives every campaign a clean starting floor before live niche discovery:
+
+- 42 SaaS, alternative, and review sites (AlternativeTo, SaaSHub, G2, Capterra, SourceForge, Crunchbase, F6S, TrustRadius)
+- 29 AI tool directories (There's An AI For That, Futurepedia, Toolify, FutureTools, TopAI.tools, AIxploria)
+- 29 high-authority profile and content sites (Dev.to, Hashnode, Substack, GitHub, GitLab, Hugging Face, SlideShare)
+- 21 tech and founder newsletters (TLDR, TLDR AI, iOS Dev Weekly, React Native Newsletter, Ben's Bites, ByteByteGo)
+- 20 MCP, agent, and plugin registries (Official MCP Registry, Smithery, Glama, MCP.so, MCP Market, Cursor Marketplace, Claude Plugin Directory, skills.sh, llms.txt directories)
+- 18 communities, 16 flagship launchpads, 15 indie launch boards, 13 press/business directories, 10 active GitHub awesome lists, 10 integration marketplaces, 8 design/martech galleries, 7 no-code directories, and 5 developer indexes.
+
+---
+
+## Development & Tests
 
 ```bash
 npm test
 node bin/submit-everywhere.mjs check-dns
 ```
 
-PRs adding real, live-verified niche directories, awesome lists, or runner adapters are very welcome — see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+Contributions adding live, real niche directories or runner improvements are welcome — see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## License
 

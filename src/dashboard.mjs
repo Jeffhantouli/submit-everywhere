@@ -1,7 +1,7 @@
 /**
- * Zero-dependency self-contained HTML Mission Control Dashboard generator.
- * Produces a single offline-ready report.html with live search, wave/status filters,
- * readiness audit scorecard, verified HTML anchor proof, and 1-click Human Action links.
+ * Zero-dependency self-contained HTML Backlink Report generator.
+ * Produces an offline report.html with live search, status filters,
+ * site readiness checks, verified HTML anchor proof, and manual-action links.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +22,7 @@ function safeHref(url = "") {
 }
 
 export function renderMissionControlHtml({ records = [], brief = null } = {}) {
-  const productName = brief?.productName || "Launch Campaign";
+  const productName = brief?.productName || "Backlink Campaign";
   const siteUrl = brief?.url || "";
   const domain = brief?.domain || "";
   const readiness = brief?.readiness || null;
@@ -60,20 +60,17 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
 
   const readinessHtml = readiness
     ? `
-      <section class="panel readiness-panel">
+      <section class="panel">
         <div class="panel-head">
-          <div>
-            <p class="eyebrow">Pre-Submission &amp; AI-Search Audit</p>
-            <h2>Launch Readiness: ${readiness.score}/100 <span class="grade-pill grade-${escapeHtml(readiness.grade)}">Grade ${escapeHtml(readiness.grade)}</span></h2>
-          </div>
-          <span class="muted">Fix failing checks before submitting to boost approval rates &amp; AI citations</span>
+          <h2>Site Readiness (${readiness.score}/100 · Grade ${escapeHtml(readiness.grade)})</h2>
+          <span class="muted small">Checks that affect directory approval and AI search indexing</span>
         </div>
         <div class="checks-grid">
           ${readiness.checks
             .map(
               (c) => `
-            <div class="check-item ${c.passed ? "pass" : "fail"}">
-              <span class="check-dot">${c.passed ? "✓" : "!"}</span>
+            <div class="check-item">
+              <span class="dot ${c.passed ? "dot-pass" : "dot-warn"}"></span>
               <div>
                 <div class="check-title">${escapeHtml(c.label)}</div>
                 <div class="check-detail">${escapeHtml(c.detail)}</div>
@@ -89,13 +86,10 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
   const humanActionHtml =
     human.length > 0
       ? `
-      <section class="panel action-panel">
+      <section class="panel">
         <div class="panel-head">
-          <div>
-            <p class="eyebrow">Quick Founder Handoff (${human.length})</p>
-            <h2>Needs Quick Human Action</h2>
-          </div>
-          <span class="muted">CAPTCHAs or personal GitHub/X OAuth — open and submit in 30 seconds each</span>
+          <h2>Needs Manual Action (${human.length})</h2>
+          <span class="muted small">Sites requiring a CAPTCHA or personal login</span>
         </div>
         <div class="action-list">
           ${human
@@ -104,10 +98,10 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
             <div class="action-row">
               <div>
                 <strong>${escapeHtml(r.site_name)}</strong>
-                <span class="tag">Wave ${escapeHtml(r.wave)}</span>
-                <div class="muted small">${escapeHtml(r.notes || "Requires manual verification")}</div>
+                <span class="meta-tag">Wave ${escapeHtml(r.wave)}</span>
+                <div class="muted small">${escapeHtml(r.notes || "Manual submission required")}</div>
               </div>
-              ${safeHref(r.submission_url) ? `<a class="btn-primary" href="${safeHref(r.submission_url)}" target="_blank" rel="noopener noreferrer">Open Form ↗</a>` : ""}
+              ${safeHref(r.submission_url) ? `<a class="btn-primary" href="${safeHref(r.submission_url)}" target="_blank" rel="noopener noreferrer">Open site</a>` : ""}
             </div>`,
             )
             .join("")}
@@ -120,23 +114,23 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>submit-everywhere — Mission Control (${escapeHtml(productName)})</title>
+<title>submit-everywhere — ${escapeHtml(productName)}</title>
 <style>
   :root {
-    --bg: #FAF9F6;
+    --bg: #F9F9F8;
     --surface: #FFFFFF;
-    --surface-subtle: #F3F1EC;
-    --ink: #141413;
-    --muted: #62605B;
-    --border: #E5E2DA;
-    --accent: #B85A2B;
-    --accent-soft: #FBF1EB;
-    --green: #1E6B47;
-    --green-soft: #EAF5EF;
-    --amber: #9A5B13;
-    --amber-soft: #FDF4E6;
-    --red: #A33128;
-    --red-soft: #FCECEB;
+    --subtle: #F2F2F0;
+    --ink: #161615;
+    --secondary: #4E4E4A;
+    --muted: #767670;
+    --border: rgba(22, 22, 21, 0.09);
+    --accent: #181817;
+    --green: #1B6B44;
+    --green-bg: #ECF6F0;
+    --amber: #8F5414;
+    --amber-bg: #FBF4EA;
+    --red: #9E3028;
+    --red-bg: #FCEEEB;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   }
@@ -146,160 +140,128 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
+    font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1220px; margin: 0 auto; padding: 32px 24px 64px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; }
   header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-    gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px;
   }
-  .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-  .brand-mark {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 7px; background: var(--ink); color: #fff;
-    font-family: var(--mono); font-size: 13px; font-weight: 700;
-  }
-  .eyebrow {
-    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--muted); margin: 0 0 4px;
-  }
-  h1 { margin: 0; font-size: 28px; letter-spacing: -0.025em; font-weight: 700; }
-  h2 { margin: 0; font-size: 18px; letter-spacing: -0.015em; font-weight: 650; }
+  h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+  h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
-  .site-link {
-    font-family: var(--mono); font-size: 13px; color: var(--accent); text-decoration: none;
-    border-bottom: 1px solid rgba(184, 90, 43, 0.35);
-  }
+  .site-link { color: var(--secondary); text-decoration: none; font-family: var(--mono); font-size: 13px; }
+  .site-link:hover { text-decoration: underline; }
   .kpi-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    gap: 14px; margin-bottom: 24px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 12px; margin-bottom: 24px;
   }
   .kpi {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 18px 18px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px;
   }
+  .kpi-label { font-size: 12.5px; color: var(--muted); }
   .kpi-val {
-    font-family: var(--mono); font-size: 30px; font-weight: 700;
-    letter-spacing: -0.03em; line-height: 1.1; margin: 6px 0 4px;
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
+    font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin: 4px 0 2px;
   }
   .kpi-val.green { color: var(--green); }
-  .kpi-val.accent { color: var(--accent); }
-  .kpi-val.amber { color: var(--amber); }
   .panel {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    padding: 20px 22px; margin-bottom: 22px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 24px; margin-bottom: 20px;
   }
   .panel-head {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
     gap: 12px; margin-bottom: 16px;
   }
   .waves-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .wave-card {
-    background: var(--surface-subtle); border-radius: 10px; padding: 14px 16px;
-  }
-  .wave-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-  .bar-bg { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
+  .wave-card { background: var(--subtle); border-radius: 8px; padding: 14px 16px; }
+  .wave-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+  .bar-bg { height: 6px; background: rgba(22, 22, 21, 0.1); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--green); border-radius: 99px; }
   .checks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
   .check-item {
-    display: flex; gap: 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+    border: 1px solid var(--border); border-radius: 8px;
   }
-  .check-item.pass { background: var(--green-soft); border-color: rgba(30, 107, 71, 0.2); }
-  .check-item.fail { background: var(--amber-soft); border-color: rgba(154, 91, 19, 0.25); }
-  .check-dot {
-    flex: 0 0 22px; height: 22px; border-radius: 99px; display: inline-flex; align-items: center;
-    justify-content: center; font-weight: 700; font-size: 12px;
-  }
-  .pass .check-dot { background: var(--green); color: #fff; }
-  .fail .check-dot { background: var(--amber); color: #fff; }
-  .check-title { font-weight: 600; font-size: 13.5px; }
-  .check-detail { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-word; }
-  .check-fix { font-size: 12px; color: var(--ink); margin-top: 4px; }
-  .grade-pill {
-    display: inline-block; font-family: var(--mono); font-size: 12px; padding: 2px 8px;
-    border-radius: 99px; margin-left: 6px; vertical-align: middle;
-  }
-  .grade-A, .grade-B { background: var(--green-soft); color: var(--green); }
-  .grade-C, .grade-D { background: var(--amber-soft); color: var(--amber); }
-  .action-list { display: flex; flex-direction: column; gap: 10px; }
+  .dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 99px; margin-top: 6px; }
+  .dot-pass { background: var(--green); }
+  .dot-warn { background: var(--amber); }
+  .check-title { font-weight: 550; font-size: 13.5px; }
+  .check-detail { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-word; }
+  .check-fix { font-size: 12.5px; color: var(--secondary); margin-top: 4px; }
+  .action-list { display: flex; flex-direction: column; gap: 8px; }
   .action-row {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+    gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px;
   }
   .btn-primary {
-    display: inline-block; background: var(--ink); color: #fff; text-decoration: none;
-    padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+    padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 500;
   }
-  .controls {
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px;
-  }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
   .search-input {
-    flex: 1 1 240px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-    font-size: 14px; background: var(--bg); color: var(--ink);
+    flex: 1 1 220px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13.5px; background: var(--bg); color: var(--ink);
   }
   .pill {
-    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-    padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--secondary);
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; cursor: pointer;
   }
   .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th {
-    text-align: left; font-family: var(--mono); font-size: 11px; text-transform: uppercase;
-    letter-spacing: 0.06em; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--border);
+    text-align: left; font-size: 12px; font-weight: 550; color: var(--muted);
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
   }
-  td { padding: 11px 10px; border-bottom: 1px solid var(--surface-subtle); vertical-align: top; }
-  tr:hover td { background: #FDFCFA; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--subtle); vertical-align: top; }
+  tr:hover td { background: var(--bg); }
   .badge {
-    display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600;
-    padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+    display: inline-block; font-size: 12px; font-weight: 500;
+    padding: 2px 8px; border-radius: 6px; white-space: nowrap;
   }
-  .b-live { background: var(--green-soft); color: var(--green); }
-  .b-pending { background: var(--amber-soft); color: var(--amber); }
-  .b-human { background: var(--accent-soft); color: var(--accent); }
-  .b-paid { background: var(--red-soft); color: var(--red); }
-  .b-idle { background: var(--surface-subtle); color: var(--muted); }
-  .tag {
-    display: inline-block; font-family: var(--mono); font-size: 11px; color: var(--muted);
-    background: var(--surface-subtle); padding: 1px 6px; border-radius: 5px; margin-left: 6px;
+  .b-live { background: var(--green-bg); color: var(--green); }
+  .b-pending { background: var(--amber-bg); color: var(--amber); }
+  .b-human { background: var(--amber-bg); color: var(--amber); }
+  .b-paid { background: var(--red-bg); color: var(--red); }
+  .b-idle { background: var(--subtle); color: var(--muted); }
+  .meta-tag {
+    display: inline-block; font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    background: var(--subtle); padding: 1px 6px; border-radius: 4px; margin-left: 6px;
   }
-  a.tbl-link { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 12px; }
-  a.tbl-link:hover { text-decoration: underline; }
-  footer { margin-top: 28px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  a.tbl-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; font-size: 12.5px; }
+  footer { margin-top: 24px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <div class="brand-row">
-        <span class="brand-mark">SE</span>
-        <span class="eyebrow" style="margin:0">submit-everywhere · Mission Control</span>
-      </div>
       <h1>${escapeHtml(productName)}</h1>
       ${siteUrl ? `<a class="site-link" href="${safeHref(siteUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(siteUrl)}</a>` : ""}
     </div>
     <div class="small muted">
-      <div>Overall completion: <strong>${progressPct}%</strong> (${completed}/${total} processed)</div>
-      <div>Generated: <span style="font-family:var(--mono)">${escapeHtml(new Date().toISOString().slice(0, 16).replace("T", " "))} UTC</span></div>
+      ${completed}/${total} processed (${progressPct}%) · Updated <span style="font-family:var(--mono)">${escapeHtml(new Date().toISOString().slice(0, 16).replace("T", " "))} UTC</span>
     </div>
   </header>
 
   <section class="kpi-grid">
-    <div class="kpi"><div class="eyebrow">Total Queue</div><div class="kpi-val">${total}</div><div class="small muted">Curated + discovered</div></div>
-    <div class="kpi"><div class="eyebrow">Verified Live</div><div class="kpi-val green">${live.length}</div><div class="small muted">Confirmed public pages</div></div>
-    <div class="kpi"><div class="eyebrow">Unqualified Links</div><div class="kpi-val green">${unqualified.length}</div><div class="small muted">Dofollow HTML anchors</div></div>
-    <div class="kpi"><div class="eyebrow">Nofollow / UGC</div><div class="kpi-val">${qualified.length}</div><div class="small muted">Citation &amp; traffic links</div></div>
-    <div class="kpi"><div class="eyebrow">Pending / Outreach</div><div class="kpi-val amber">${pending.length}</div><div class="small muted">Awaiting approval</div></div>
-    <div class="kpi"><div class="eyebrow">Human Action / Paid</div><div class="kpi-val accent">${human.length} / ${paid.length}</div><div class="small muted">Quick manual handoff</div></div>
+    <div class="kpi"><div class="kpi-label">Total targets</div><div class="kpi-val">${total}</div></div>
+    <div class="kpi"><div class="kpi-label">Verified live</div><div class="kpi-val green">${live.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Dofollow links</div><div class="kpi-val green">${unqualified.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Nofollow / UGC</div><div class="kpi-val">${qualified.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Pending review</div><div class="kpi-val">${pending.length}</div></div>
+    <div class="kpi"><div class="kpi-label">Manual / Paid</div><div class="kpi-val">${human.length} / ${paid.length}</div></div>
   </section>
 
   <section class="panel">
     <div class="panel-head">
-      <div><p class="eyebrow">Wave Execution</p><h2>Campaign Progress by Wave</h2></div>
-      <span class="muted small">${domain ? `Verifying anchors pointing to ${escapeHtml(domain)}` : "Run submit-everywhere verify to inspect HTML anchors"}</span>
+      <h2>Waves</h2>
+      <span class="muted small">${domain ? `Checking links to ${escapeHtml(domain)}` : "Run submit-everywhere verify to check live links"}</span>
     </div>
     <div class="waves-grid">
       ${waves
@@ -308,7 +270,7 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
         <div class="wave-card">
           <div class="wave-top"><span>Wave ${w.wave}</span><span style="font-family:var(--mono)">${w.done}/${w.total} (${w.pct}%)</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:${w.pct}%"></div></div>
-          <div class="small muted" style="margin-top:6px">${w.live} verified live</div>
+          <div class="small muted" style="margin-top:6px">${w.live} live</div>
         </div>`,
         )
         .join("")}
@@ -320,21 +282,21 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
 
   <section class="panel">
     <div class="panel-head">
-      <div><p class="eyebrow">Live Backlink Ledger</p><h2>All Targets (<span id="shown-count">${total}</span>)</h2></div>
+      <h2>Targets (<span id="shown-count">${total}</span>)</h2>
     </div>
     <div class="controls">
-      <input id="search" class="search-input" type="search" placeholder="Filter by directory name, category, rel, or notes..." />
+      <input id="search" class="search-input" type="search" placeholder="Search" />
       <button class="pill active" data-filter="all">All</button>
       <button class="pill" data-filter="live">Live (${live.length})</button>
       <button class="pill" data-filter="unqualified">Dofollow (${unqualified.length})</button>
       <button class="pill" data-filter="pending">Pending (${pending.length})</button>
-      <button class="pill" data-filter="human">Human Action (${human.length})</button>
+      <button class="pill" data-filter="human">Manual (${human.length})</button>
       <button class="pill" data-filter="not-started">Not Started</button>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Target</th><th>Wave</th><th>Category</th><th>Status</th><th>Anchor Rel</th><th>Links</th><th>Notes</th></tr>
+          <tr><th>Site</th><th>Wave</th><th>Category</th><th>Status</th><th>Rel</th><th>Links</th><th>Notes</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
@@ -342,8 +304,8 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
   </section>
 
   <footer>
-    <span>Built with <strong>submit-everywhere</strong> (MIT) — github.com/Jeffhantouli/submit-everywhere</span>
-    <span>100% self-contained offline report</span>
+    <span>submit-everywhere</span>
+    <span>Offline local report</span>
   </footer>
 </div>
 <script>
@@ -385,9 +347,9 @@ export function renderMissionControlHtml({ records = [], brief = null } = {}) {
         <td><span class="badge \${badgeClass(r.status)}">\${esc(r.status || "Not Started")}</span></td>
         <td style="font-family:var(--mono);font-size:12px">\${esc(r.rel || "—")}</td>
         <td>
-          \${r.liveUrl ? \`<a class="tbl-link" href="\${r.liveUrl}" target="_blank" rel="noopener">Live ↗</a>\` : ""}
+          \${r.liveUrl ? \`<a class="tbl-link" href="\${r.liveUrl}" target="_blank" rel="noopener">Live</a>\` : ""}
           \${r.liveUrl && r.subUrl ? " · " : ""}
-          \${r.subUrl ? \`<a class="tbl-link" href="\${r.subUrl}" target="_blank" rel="noopener">Submit ↗</a>\` : ""}
+          \${r.subUrl ? \`<a class="tbl-link" href="\${r.subUrl}" target="_blank" rel="noopener">Submit</a>\` : ""}
         </td>
         <td class="small muted">\${esc(r.notes)}</td>
       </tr>\`).join("");

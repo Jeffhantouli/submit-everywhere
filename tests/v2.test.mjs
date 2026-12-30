@@ -121,8 +121,8 @@ describe("v2 dashboard.mjs", () => {
       ],
     });
     assert.match(html, /Acme &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-    assert.match(html, /Launch Readiness: 85\/100/);
-    assert.match(html, /Needs Quick Human Action/);
+    assert.match(html, /Site Readiness \(85\/100/);
+    assert.match(html, /Needs Manual Action/);
     assert.match(html, /SaaSHub/);
     assert.equal(escapeHtml("<img src=x>"), "&lt;img src=x&gt;");
   });
