@@ -1,5 +1,7 @@
 # submit-everywhere
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jeffhantouli-submit-everywhere-adc9c3ef/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jeffhantouli-submit-everywhere-adc9c3ef)
+
 <p align="center">
   <img src="./assets/hero.png" alt="submit-everywhere — One URL in. Verified backlinks out." width="100%" />
 </p>
