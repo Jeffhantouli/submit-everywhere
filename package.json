@@ -1,12 +1,26 @@
 {
   "name": "submit-everywhere",
-  "version": "2.0.0",
-  "description": "Autonomous backlink & directory launch engine: 1-command site analyzer & readiness audit, interactive HTML Mission Control dashboard, stateful MCP server, 243+ DNS-verified baseline targets + competitor backlink mirroring, and Playwright + AgentMail autonomous runner.",
+  "version": "2.5.0",
+  "description": "Autonomous backlink & directory launch engine: 1-command site analyzer & GEO auto-fixer, live GitHub + web target discovery, multi-step Playwright + AgentMail runner, outreach + reply tracker, HTML Mission Control dashboard, and 10-tool stateful MCP server.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "submit-everywhere": "./bin/submit-everywhere.mjs"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/",
+    "data/",
+    "skills/",
+    "templates/",
+    "examples/",
+    "assets/",
+    "AGENTS.md",
+    "PROMPT.md",
+    "README.md",
+    "LICENSE"
+  ],
   "homepage": "https://github.com/Jeffhantouli/submit-everywhere",
   "repository": {
     "type": "git",

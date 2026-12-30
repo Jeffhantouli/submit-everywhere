@@ -107,6 +107,18 @@ export class AgentMailClient {
     return data?.messages || data?.items || (Array.isArray(data) ? data : []);
   }
 
+  async sendMessage(inboxId, { to, subject, text, html } = {}) {
+    return this.request(`/inboxes/${encodeURIComponent(inboxId)}/messages/send`, {
+      method: "POST",
+      body: JSON.stringify({
+        to: Array.isArray(to) ? to : [to],
+        subject,
+        text,
+        ...(html ? { html } : {}),
+      }),
+    });
+  }
+
   async pollForVerification(inboxId, { targetHint = "", sinceTs = 0, timeoutMs = 45000, intervalMs = 4000 } = {}) {
     const deadline = Date.now() + timeoutMs;
     const hint = targetHint.toLowerCase().replace(/^www\./, "").split(".")[0];

@@ -1,6 +1,6 @@
 {
   "name": "submit-everywhere",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "description": "Autonomous backlink & directory launch engine with 1-command site analyzer, HTML Mission Control dashboard, stateful MCP server, 243+ DNS-verified baseline targets, competitor mirroring, and Playwright + AgentMail runner.",
   "author": {
     "name": "Jeff Hantouli",

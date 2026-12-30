@@ -344,6 +344,79 @@ async function downloadAssetSafe(url, outDir, baseName) {
   }
 }
 
+export function generateGeoFixFiles(meta, classification, copy, outDir) {
+  const fixesDir = path.join(outDir, "fixes");
+  fs.mkdirSync(fixesDir, { recursive: true });
+
+  const llmsTxtPath = path.join(fixesDir, "llms.txt");
+  const llmsTxt = [
+    `# ${meta.productName}`,
+    "",
+    `> ${copy.short160}`,
+    "",
+    `## Overview`,
+    `- Website: ${meta.url}`,
+    `- Category: ${classification.primaryCategory}`,
+    `- Summary: ${copy.full500}`,
+    "",
+    ...(meta.h2s.length
+      ? ["## Key Capabilities", ...meta.h2s.slice(0, 6).map((h) => `- ${h}`), ""]
+      : []),
+    "## Links",
+    `- [Homepage](${meta.url}): Main product overview and pricing`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(llmsTxtPath, llmsTxt, "utf8");
+
+  const schemaPath = path.join(fixesDir, "schema.jsonld");
+  const schemaObj = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: meta.productName,
+        url: meta.url,
+        applicationCategory: classification.primaryCategory,
+        description: copy.short160,
+        ...(meta.ogImage ? { image: meta.ogImage } : {}),
+      },
+      {
+        "@type": "Organization",
+        name: meta.productName,
+        url: meta.url,
+        ...(meta.favicon ? { logo: meta.favicon } : {}),
+      },
+    ],
+  };
+  fs.writeFileSync(schemaPath, `${JSON.stringify(schemaObj, null, 2)}\n`, "utf8");
+
+  const robotsPath = path.join(fixesDir, "robots-ai-snippet.txt");
+  const robotsSnippet = [
+    "# Allow major AI search & answer-engine crawlers",
+    "User-agent: GPTBot",
+    "Allow: /",
+    "",
+    "User-agent: OAI-SearchBot",
+    "Allow: /",
+    "",
+    "User-agent: ClaudeBot",
+    "Allow: /",
+    "",
+    "User-agent: PerplexityBot",
+    "Allow: /",
+    "",
+  ].join("\n");
+  fs.writeFileSync(robotsPath, robotsSnippet, "utf8");
+
+  // Protect per-site credentials and raw proof screenshots from accidental git commits
+  const gitignorePath = path.join(outDir, ".gitignore");
+  if (!fs.existsSync(gitignorePath)) {
+    fs.writeFileSync(gitignorePath, "credentials.json\nproof/\n", "utf8");
+  }
+
+  return { llmsTxtPath, schemaPath, robotsPath };
+}
+
 export async function analyzeWebsiteAndInit({
   url,
   outDir = ".submit-everywhere",
@@ -404,6 +477,8 @@ export async function analyzeWebsiteAndInit({
     if (iconFile) downloadedAssets.favicon = iconFile;
   }
 
+  const fixFiles = generateGeoFixFiles(meta, classification, copy, outDir);
+
   const brief = {
     generatedAt: new Date().toISOString(),
     url: meta.url,
@@ -419,6 +494,7 @@ export async function analyzeWebsiteAndInit({
       faviconUrl: meta.favicon,
       local: downloadedAssets,
     },
+    fixFiles,
     copy,
     readiness,
     baselineMatchedCount: matchedTargets.length,
@@ -503,6 +579,7 @@ export async function analyzeWebsiteAndInit({
       briefMdPath,
       discoveryMdPath,
       trackerCsvPath,
+      fixFiles,
     },
     matchedTargets,
     discoveryPlan,

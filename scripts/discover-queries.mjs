@@ -96,6 +96,21 @@ export function buildDiscoveryQueries({
   };
 }
 
+function dedupeKeyForUrl(rawUrl, fallbackName = "") {
+  try {
+    const u = new URL(rawUrl);
+    const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+    const multiTenant = new Set(["github.com", "reddit.com", "notion.site", "airtable.com", "substack.com", "medium.com"]);
+    if (multiTenant.has(host)) {
+      const segs = u.pathname.split("/").filter(Boolean).slice(0, 2).join("/").toLowerCase();
+      return segs ? `${host}/${segs}` : host;
+    }
+    return host;
+  } catch {
+    return String(fallbackName || "").toLowerCase();
+  }
+}
+
 export function appendUniqueTargetsToCsv(csvPath, newTargets) {
   const headers = [
     "site_name",
@@ -114,26 +129,15 @@ export function appendUniqueTargetsToCsv(csvPath, newTargets) {
     records = parsed.records;
   }
 
-  const seenHosts = new Set(
-    records
-      .map((r) => {
-        try {
-          return new URL(r.submission_url || r.live_url).hostname.replace(/^www\./i, "").toLowerCase();
-        } catch {
-          return (r.site_name || "").toLowerCase();
-        }
-      })
-      .filter(Boolean),
+  const seenKeys = new Set(
+    records.map((r) => dedupeKeyForUrl(r.submission_url || r.live_url, r.site_name)).filter(Boolean),
   );
 
   let added = 0;
   for (const t of newTargets) {
-    let key = (t.site_name || t.name || "").toLowerCase();
-    try {
-      key = new URL(t.submission_url || t.url).hostname.replace(/^www\./i, "").toLowerCase();
-    } catch {}
-    if (!key || seenHosts.has(key)) continue;
-    seenHosts.add(key);
+    const key = dedupeKeyForUrl(t.submission_url || t.url, t.site_name || t.name);
+    if (!key || seenKeys.has(key)) continue;
+    seenKeys.add(key);
     records.push({
       site_name: t.site_name || t.name || key,
       wave: String(t.wave || "2"),

@@ -11,10 +11,12 @@ import { appendUniqueTargetsToCsv, buildDiscoveryQueries } from "../scripts/disc
 import { buildTrackerSummary } from "../scripts/tracker-summary.mjs";
 import { parseCsv, serializeCsv, verifySingleUrl } from "../scripts/verify-links.mjs";
 import { generateDashboardFile } from "./dashboard.mjs";
+import { runLiveDiscoverySweep } from "./live-discovery.mjs";
+import { runOutreachCommand } from "./outreach.mjs";
 import { analyzeWebsiteAndInit } from "./site-analyzer.mjs";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "submit-everywhere", version: "2.0.0" };
+const SERVER_INFO = { name: "submit-everywhere", version: "2.5.0" };
 
 export const MCP_TOOLS = [
   {
@@ -140,6 +142,38 @@ export const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: { workDir: { type: "string" } },
+    },
+  },
+  {
+    name: "discover_live_targets",
+    description:
+      "Live-query GitHub Search API (active awesome-* repos) and public web search (niche directories, competitor-listed platforms, newsletters), verify DNS liveness, deduplicate, and auto-append into backlink-tracker.csv.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workDir: { type: "string" },
+        category: { type: "string" },
+        audience: { type: "string" },
+        competitors: { type: "array", items: { type: "string" } },
+        location: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "draft_or_send_outreach",
+    description:
+      "Draft a tailored 1-paragraph Wave 4 newsletter/listicle pitch (safe preview by default), optionally send via AgentMail when send=true, or poll AgentMail for human editor replies when checkReplies=true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        workDir: { type: "string" },
+        targetName: { type: "string" },
+        targetCategory: { type: "string" },
+        recipientName: { type: "string" },
+        to: { type: "string" },
+        send: { type: "boolean" },
+        checkReplies: { type: "boolean" },
+      },
     },
   },
 ];
@@ -344,6 +378,38 @@ export async function executeMcpTool(name, args = {}) {
       csvPath: paths.csvPath,
       briefJsonPath: paths.briefJsonPath,
       outHtmlPath: paths.reportHtmlPath,
+    });
+  }
+
+  if (name === "discover_live_targets") {
+    const brief = readBriefSafe(paths.briefJsonPath);
+    fs.mkdirSync(paths.dir, { recursive: true });
+    const res = await runLiveDiscoverySweep({
+      product: brief?.productName || "",
+      category: args.category || brief?.category || "SaaS",
+      audience: args.audience || brief?.audience || "founders",
+      competitors: args.competitors || brief?.competitors || [],
+      location: args.location || brief?.location || "",
+      ownDomain: brief?.domain || "",
+      csvPath: paths.csvPath,
+    });
+    generateDashboardFile({
+      csvPath: paths.csvPath,
+      briefJsonPath: paths.briefJsonPath,
+      outHtmlPath: paths.reportHtmlPath,
+    });
+    return res;
+  }
+
+  if (name === "draft_or_send_outreach") {
+    return runOutreachCommand({
+      workDir: paths.dir,
+      targetName: args.targetName || "",
+      targetCategory: args.targetCategory || "newsletter",
+      recipientName: args.recipientName || "",
+      to: args.to || "",
+      send: Boolean(args.send),
+      checkReplies: Boolean(args.checkReplies),
     });
   }
 

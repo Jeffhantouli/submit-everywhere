@@ -6,8 +6,16 @@ import path from "node:path";
 import { describe, test } from "node:test";
 import { AgentMailClient, extractVerificationArtifacts } from "../src/agentmail.mjs";
 import { escapeHtml, renderMissionControlHtml } from "../src/dashboard.mjs";
+import { extractDuckDuckGoUrls, runLiveDiscoverySweep } from "../src/live-discovery.mjs";
 import { handleJsonRpcMessage } from "../src/mcp-server.mjs";
-import { detectPageBlockers, mapFieldValueHeuristically, runAutonomousWave } from "../src/runner.mjs";
+import { draftOutreachPitch, isLikelyHumanReply, runOutreachCommand } from "../src/outreach.mjs";
+import {
+  classifyFormStep,
+  detectPageBlockers,
+  mapFieldValueHeuristically,
+  runAutonomousWave,
+  saveCredentialRecord,
+} from "../src/runner.mjs";
 import {
   analyzeWebsiteAndInit,
   classifyBusinessSignals,
@@ -68,6 +76,10 @@ describe("v2 site-analyzer.mjs", () => {
       assert.ok(fs.existsSync(res.paths.briefMdPath));
       assert.ok(fs.existsSync(res.paths.trackerCsvPath));
       assert.ok(fs.existsSync(res.paths.discoveryMdPath));
+      assert.ok(fs.existsSync(res.paths.fixFiles.llmsTxtPath));
+      assert.ok(fs.existsSync(res.paths.fixFiles.schemaPath));
+      assert.ok(fs.existsSync(res.paths.fixFiles.robotsPath));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".gitignore")));
     } finally {
       server.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -122,7 +134,7 @@ describe("v2 mcp-server.mjs", () => {
     assert.equal(initRes.result.serverInfo.name, "submit-everywhere");
 
     const listRes = await handleJsonRpcMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-    assert.equal(listRes.result.tools.length, 8);
+    assert.equal(listRes.result.tools.length, 10);
 
     const tmpDir = makeTempDir("se-mcp-");
     try {
@@ -244,6 +256,107 @@ describe("v2 agentmail.mjs & runner.mjs", () => {
       assert.equal(dry.dryRun, true);
       assert.equal(dry.processed, 1);
       assert.equal(dry.results[0].site, "FutureTools");
+
+      // Multi-step form classifier + credential saver
+      assert.equal(classifyFormStep([{ type: "email", name: "email" }, { type: "password", name: "password" }]), "auth_signup");
+      assert.equal(classifyFormStep([{ type: "text", name: "otp_code" }]), "otp");
+      assert.equal(classifyFormStep([{ type: "url", name: "website" }, { tag: "textarea", name: "desc" }]), "submission");
+      assert.equal(classifyFormStep([]), "no_form");
+      const credPath = saveCredentialRecord(tmpDir, { site: "FutureTools", url: "https://futuretools.io", email: "a@b.co", password: "pw" });
+      assert.ok(fs.existsSync(credPath));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("v2.5 live-discovery.mjs & outreach.mjs", () => {
+  test("extracts DDG redirect URLs, filters blocked domains, and merges live GitHub + web targets into CSV", async () => {
+    const sampleDdg = `
+      <a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fappdir.example%2Fsubmit">AppDir Submit</a>
+      <a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fyoutube.com%2Fwatch">YouTube</a>
+    `;
+    const parsed = extractDuckDuckGoUrls(sampleDdg);
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].url, "https://appdir.example/submit");
+
+    const tmpDir = makeTempDir("se-disc-");
+    const csvPath = path.join(tmpDir, "backlink-tracker.csv");
+    try {
+      const sweep = await runLiveDiscoverySweep({
+        product: "Traqt",
+        category: "mobile app marketing",
+        audience: "iOS founders",
+        competitors: ["AppTweak"],
+        ownDomain: "traqt.io",
+        csvPath,
+        maxWebQueries: 2,
+        dnsLookup: async () => ({ address: "1.2.3.4" }),
+        fetchImpl: async (url) => {
+          if (url.includes("api.github.com")) {
+            return {
+              ok: true,
+              json: async () => ({
+                items: [
+                  {
+                    full_name: "indie/awesome-ios-growth",
+                    html_url: "https://github.com/indie/awesome-ios-growth",
+                    stargazers_count: 420,
+                    archived: false,
+                    pushed_at: new Date().toISOString(),
+                  },
+                ],
+              }),
+            };
+          }
+          return { ok: true, text: async () => sampleDdg };
+        },
+      });
+      assert.equal(sweep.githubFound, 1);
+      assert.equal(sweep.webFound, 1);
+      assert.equal(sweep.merged.added, 2);
+      assert.ok(fs.existsSync(csvPath));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test("drafts non-spammy Wave 4 outreach pitches, sends via mocked AgentMail, and filters human replies", async () => {
+    const tmpDir = makeTempDir("se-out-");
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "product-brief.json"),
+        JSON.stringify({
+          productName: "Traqt",
+          url: "https://traqt.io",
+          category: "Mobile App Marketing",
+          copy: { oneLiner60: "Autonomous ASO & app growth OS", short160: "Track rankings, localize metadata, and ship UGC." },
+        }),
+      );
+      const pitch = draftOutreachPitch({ brief: { productName: "Traqt", url: "https://traqt.io", category: "ASO", copy: { short160: "Test" } }, targetName: "TLDR AI" });
+      assert.match(pitch.subject, /TLDR AI/);
+      assert.equal(isLikelyHumanReply({ from: "noreply@saashub.com", subject: "Verify your email" }), false);
+      assert.equal(isLikelyHumanReply({ from: "editor@tldr.tech", subject: "Re: Quick tip for TLDR AI" }), true);
+
+      const mockClient = {
+        createOrReuseInbox: async () => ({ inboxId: "launches@agentmail.to", email: "launches@agentmail.to", reused: true }),
+        sendMessage: async () => ({ message_id: "msg_123" }),
+        listMessages: async () => [
+          { id: "m1", from: "noreply@dir.com", subject: "Verify your email", text: "Click here" },
+          { id: "m2", from: "dan@tldr.tech", subject: "Re: Quick tip", text: "Looks cool, we will include it Tuesday!" },
+        ],
+      };
+
+      const draft = await runOutreachCommand({ workDir: tmpDir, targetName: "TLDR AI", send: false, client: mockClient });
+      assert.equal(draft.mode, "draft");
+
+      const sent = await runOutreachCommand({ workDir: tmpDir, targetName: "TLDR AI", to: "dan@tldr.tech", send: true, client: mockClient });
+      assert.equal(sent.mode, "sent");
+      assert.equal(sent.messageId, "msg_123");
+
+      const replies = await runOutreachCommand({ workDir: tmpDir, checkReplies: true, client: mockClient });
+      assert.equal(replies.replyCount, 1);
+      assert.equal(replies.replies[0].from, "dan@tldr.tech");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

@@ -11,27 +11,34 @@ import { buildDiscoveryQueries } from "../scripts/discover-queries.mjs";
 import { buildTrackerSummary } from "../scripts/tracker-summary.mjs";
 import { parseCsv, serializeCsv, verifySingleUrl } from "../scripts/verify-links.mjs";
 import { generateDashboardFile } from "../src/dashboard.mjs";
+import { runLiveDiscoverySweep } from "../src/live-discovery.mjs";
 import { startMcpStdioServer } from "../src/mcp-server.mjs";
+import { runOutreachCommand } from "../src/outreach.mjs";
 import { runAutonomousWave } from "../src/runner.mjs";
 import { analyzeWebsiteAndInit } from "../src/site-analyzer.mjs";
 
 const USAGE = `
-submit-everywhere v2.0.0 — Autonomous Backlink, Directory & Launch-Sweep Engine
+submit-everywhere v2.5.0 — Autonomous Backlink, Directory & Launch-Sweep Engine
 
 Usage:
   submit-everywhere init <url> [--competitors "A,B,C"] [--category "..."] [--location "..."] [--dir .submit-everywhere]
       Crawl your site, download brand assets, audit Launch & AI-Search Readiness (0-100),
-      auto-write product-brief.md, rank 243+ baseline targets, generate 40+ niche queries,
-      and render report.html (Mission Control Dashboard).
+      auto-generate GEO fix files (fixes/llms.txt, fixes/schema.jsonld), draft product-brief.md,
+      rank 243 baseline targets, generate 40+ niche queries, and render report.html.
 
-  submit-everywhere discover --category "<niche>" [--audience "..."] [--competitors "A,B,C"] [--location "..."]
-      Generate 40+ tailored niche & competitor-mirroring search queries.
+  submit-everywhere discover [--live] --category "<niche>" [--audience "..."] [--competitors "A,B,C"] [--location "..."]
+      Generate 40+ tailored search queries — or pass --live to query GitHub Search API + live
+      web search, verify DNS, and auto-append newly discovered targets straight into your tracker.
 
   submit-everywhere next [--batch 10] [--wave 1] [--dir .submit-everywhere]
       Print the next unsubmitted wave of targets.
 
-  submit-everywhere run [--wave 1] [--limit 10] [--headless] [--dry-run] [--dir .submit-everywhere]
-      Run the autonomous Playwright + AgentMail form-filling & email-verification engine.
+  submit-everywhere run [--wave 1] [--limit 10] [--headed] [--dry-run] [--dir .submit-everywhere]
+      Run the multi-step autonomous Playwright + AgentMail signup -> verify -> submit engine.
+
+  submit-everywhere outreach --site "<Newsletter>" [--to editor@site.com] [--send] [--check-replies]
+      Draft tailored Wave 4 pitches (safe preview by default), send via AgentMail with --send,
+      or poll AgentMail for human editor replies with --check-replies.
 
   submit-everywhere verify [--domain yoursite.com] [--dir .submit-everywhere]
       Verify real HTTP status and HTML <a> anchors for every Live URL and refresh report.html.
@@ -40,7 +47,7 @@ Usage:
       Rebuild the self-contained interactive HTML Mission Control Dashboard (report.html).
 
   submit-everywhere mcp
-      Start the stateful stdio MCP server for Claude Code, Cursor, Codex, and Replit Agent.
+      Start the stateful stdio MCP server (10 tools) for Claude Code, Cursor, Codex & Replit Agent.
 
   submit-everywhere check-dns
       Verify all 243 baseline catalog domains resolve live via DNS.
@@ -106,18 +113,51 @@ async function main() {
     }
     process.stdout.write(`\n✓ Baseline queue:     ${res.matchedTargets.length} relevant targets seeded (from ${res.brief.totalCatalogCount})\n`);
     process.stdout.write(`✓ Niche queries:      ${res.discoveryPlan.totalQueries} tailored discovery queries written\n`);
+    process.stdout.write(`✓ GEO auto-fixes:     ${path.join(workDir, "fixes")} (llms.txt, schema.jsonld, robots-ai-snippet.txt)\n`);
     process.stdout.write(`✓ Mission Control:    ${reportHtmlPath}\n`);
-    process.stdout.write(`\nNext step:\n  • Connect via MCP ("submit-everywhere mcp") in Claude Code / Cursor / Codex\n  • Or run headless: submit-everywhere run --wave 1 --limit 10 --dry-run\n\n`);
+    process.stdout.write(`\nNext steps:\n  • Discover more live targets: submit-everywhere discover --live --dir ${workDir}\n  • Connect stateful MCP (10 tools): submit-everywhere mcp\n  • Or run headless: submit-everywhere run --wave 1 --limit 10 --dry-run\n\n`);
     return;
   }
 
   if (cmd === "discover") {
+    const briefPath = path.join(workDir, "product-brief.json");
+    const brief = fs.existsSync(briefPath) ? JSON.parse(fs.readFileSync(briefPath, "utf8")) : null;
+    const category = getFlag(args, "--category", brief?.category || "");
+    const audience = getFlag(args, "--audience", brief?.audience || "");
+    const competitorsRaw = getFlag(args, "--competitors", "");
+    const competitors = competitorsRaw
+      ? competitorsRaw.split(",").map((s) => s.trim()).filter(Boolean)
+      : brief?.competitors || [];
+    const location = getFlag(args, "--location", brief?.location || "");
+
+    if (args.includes("--live")) {
+      const csvPath = path.join(workDir, "backlink-tracker.csv");
+      fs.mkdirSync(workDir, { recursive: true });
+      process.stdout.write(`Running live GitHub + web target discovery for "${category || "SaaS"}"...\n`);
+      const res = await runLiveDiscoverySweep({
+        product: getFlag(args, "--product", brief?.productName || ""),
+        category: category || "SaaS",
+        audience,
+        competitors,
+        location,
+        ownDomain: brief?.domain || "",
+        csvPath,
+      });
+      if (fs.existsSync(csvPath)) {
+        generateDashboardFile({ csvPath, briefJsonPath: briefPath, outHtmlPath: path.join(workDir, "report.html") });
+      }
+      process.stdout.write(`✓ Live GitHub awesome lists found: ${res.githubFound}\n`);
+      process.stdout.write(`✓ Live web targets found:          ${res.webFound}\n`);
+      process.stdout.write(`✓ New unique domains added to CSV: ${res.merged.added} (total queue: ${res.merged.total})\n`);
+      return;
+    }
+
     const plan = buildDiscoveryQueries({
-      product: getFlag(args, "--product", ""),
-      category: getFlag(args, "--category", ""),
-      audience: getFlag(args, "--audience", ""),
-      competitors: getFlag(args, "--competitors", ""),
-      location: getFlag(args, "--location", ""),
+      product: getFlag(args, "--product", brief?.productName || ""),
+      category,
+      audience,
+      competitors,
+      location,
     });
     if (args.includes("--json")) {
       process.stdout.write(`${JSON.stringify(plan, null, 2)}\n`);
@@ -128,6 +168,28 @@ async function main() {
       process.stdout.write(`## ${bucket.replace(/_/g, " ")}\n`);
       for (const q of qs) process.stdout.write(`- ${q}\n`);
       process.stdout.write("\n");
+    }
+    return;
+  }
+
+  if (cmd === "outreach") {
+    const res = await runOutreachCommand({
+      workDir,
+      targetName: getFlag(args, "--site", ""),
+      targetCategory: getFlag(args, "--category", "newsletter"),
+      recipientName: getFlag(args, "--recipient", ""),
+      to: getFlag(args, "--to", ""),
+      send: args.includes("--send"),
+      checkReplies: args.includes("--check-replies"),
+      inboxUsername: getFlag(args, "--inbox", "launches"),
+    });
+    if (res.mode === "replies") {
+      process.stdout.write(`Inbox ${res.inbox}: ${res.replyCount} human reply(ies) saved to ${res.outPath}\n`);
+      for (const r of res.replies) process.stdout.write(`  • ${r.from} — ${r.subject}\n`);
+    } else if (res.mode === "sent") {
+      process.stdout.write(`✓ Sent outreach email via ${res.from} -> ${res.to} (${res.subject})\n`);
+    } else {
+      process.stdout.write(`Draft preview (pass --send --to editor@domain.com to dispatch via AgentMail):\n\nSubject: ${res.subject}\n\n${res.body}\n`);
     }
     return;
   }
