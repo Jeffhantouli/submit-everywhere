@@ -1,6 +1,6 @@
 {
   "name": "submit-everywhere",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Autonomous SEO, backlink & directory launch-sweep skill using Browser automation + AgentMail auto-verification and real HTML anchor verification.",
   "author": {
     "name": "Jeff Hantouli",

@@ -1,7 +1,7 @@
 {
   "name": "submit-everywhere",
-  "version": "1.1.0",
-  "description": "Autonomous backlink, directory & launch-sweep Agent Skill (Browser + AgentMail): dedicated inbox, 243 DNS-verified targets across 5 structured waves, auto-verified emails, and real HTML backlink checking.",
+  "version": "1.2.0",
+  "description": "Universal autonomous backlink & directory launch-sweep Agent Skill (Browser + AgentMail): reads your site, reverse-engineers competitor listings, curates maximum tailored links beyond 243 baseline targets, auto-verifies emails, and checks live HTML anchors.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://github.com/Jeffhantouli/submit-everywhere",
@@ -29,6 +29,7 @@
     "node": ">=18.18.0"
   },
   "scripts": {
+    "discover": "node scripts/discover-queries.mjs",
     "seed": "node scripts/check-directories.mjs --seed-csv backlink-tracker.csv",
     "check-dns": "node scripts/check-directories.mjs --check-dns",
     "verify": "node scripts/verify-links.mjs",

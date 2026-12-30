@@ -2,11 +2,13 @@ import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectHtmlForBacklink, parseCsv, serializeCsv, verifySingleUrl } from "../scripts/verify-links.mjs";
 import { buildTrackerSummary } from "../scripts/tracker-summary.mjs";
 import { filterDirectories, loadDirectories } from "../scripts/check-directories.mjs";
+import { appendUniqueTargetsToCsv, buildDiscoveryQueries } from "../scripts/discover-queries.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -107,5 +109,33 @@ describe("tracker-summary.mjs", () => {
     assert.match(md, /Product Hunt/);
     assert.match(md, /## Paid Options \(For Review\)/);
     assert.match(md, /\$49 listing/);
+  });
+});
+
+describe("discover-queries.mjs", () => {
+  test("generates tailored niche, competitor-mirroring, and local queries and deduplicates CSV merges", () => {
+    const plan = buildDiscoveryQueries({
+      product: "Traqt",
+      category: "mobile app marketing",
+      audience: "iOS founders",
+      competitors: ["AppTweak", "SensorTower", "Astro"],
+      location: "Toronto",
+    });
+    assert.ok(plan.totalQueries >= 40, `Expected >=40 queries, got ${plan.totalQueries}`);
+    assert.equal(plan.buckets.competitor_backlink_mirroring.length, 15);
+    assert.ok(plan.buckets.local_and_regional.length >= 4);
+
+    const tmpFile = path.join(os.tmpdir(), `submit-everywhere-${Date.now()}.csv`);
+    try {
+      const r1 = appendUniqueTargetsToCsv(tmpFile, [
+        { name: "DirA", url: "https://dir-a.example/submit", wave: 2, category: "niche" },
+        { name: "DirA Dup", url: "https://www.dir-a.example/add", wave: 2, category: "niche" },
+        { name: "DirB", url: "https://dir-b.example/submit", wave: 2, category: "niche" },
+      ]);
+      assert.equal(r1.added, 2);
+      assert.equal(r1.total, 2);
+    } finally {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    }
   });
 });

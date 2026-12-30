@@ -1,19 +1,24 @@
 # submit-everywhere
 
-**Autonomous backlink, directory, and launch-sweep Agent Skill** powered by **Browser automation + [AgentMail](https://agentmail.to)**.
+**Autonomous, business-tailored backlink & directory launch-sweep Agent Skill** powered by **Browser automation + [AgentMail](https://agentmail.to)**. Works with **Claude Code, OpenAI Codex, Cursor, Windsurf, Replit Agent, Gemini CLI, and OpenClaw**.
 
-Every launch ends up stalled on the same 15 hours of repetitive form filling: signing up on 60 directories, clicking email verification links, adapting descriptions to 60/160/500-character limits, and checking whether the backlinks ever went live.
+Every launch stalls on the same 15+ hours of repetitive form filling — and generic static directory spreadsheets miss the niche directories, competitor-listed platforms, and vertical newsletters that actually matter for *your* specific business.
 
-**submit-everywhere** turns that entire grind into a structured 5-wave agent workflow with a dedicated AgentMail inbox, **243 DNS-verified starting targets across 14 categories** (plus live niche web discovery), clean human handoff for CAPTCHAs/paid/OAuth, and a zero-dependency Node.js backlink verifier that checks real HTML `<a>` anchors so your agent can't hallucinate live links.
+**submit-everywhere** fixes both:
+1. **Reads your actual website first** and runs a **7-channel live discovery & competitor backlink-mirroring sweep** (`scripts/discover-queries.mjs`) on top of **243 DNS-verified baseline targets**, curating as many legitimate, business-specific backlinks as it can find.
+2. **Creates a dedicated AgentMail inbox** and executes continuous autonomous waves (auto-verifying OTPs and magic links, logging CAPTCHAs/paid/OAuth cleanly for human handoff, and running iterative expansion rounds).
+3. **Proves every live backlink** with a zero-dependency Node.js HTML anchor verifier (`scripts/verify-links.mjs`) so your agent can never hallucinate a live link.
 
 ```mermaid
 flowchart LR
-    A[product-brief.md] --> B[Step 0: Create Dedicated<br/>AgentMail Inbox]
-    B --> C[Waves 1–4: Directories · Alternatives<br/>Awesome Lists · Niche Newsletters]
-    C -->|Auto-verify OTPs & magic links| B
-    C -->|CAPTCHA / Paid / OAuth| D[Needs Quick Human Action List]
-    C --> E[Wave 5: scripts/verify-links.mjs<br/>Real HTTP + Anchor Inspection]
-    E --> F[Verified backlink-tracker.md & .csv]
+    A[Your Website URL] --> B[Auto-Read Site &<br/>Generate 40+ Niche +<br/>Competitor Queries]
+    B --> C[243 Baseline Targets +<br/>Live Tailored Queue]
+    C --> D[Step 0: Dedicated<br/>AgentMail Inbox]
+    D --> E[Continuous Waves +<br/>Expansion Rounds]
+    E -->|Auto-verify OTPs & magic links| D
+    E -->|CAPTCHA / Paid / OAuth| F[Needs Quick Human Action]
+    E --> G[Wave 5: scripts/verify-links.mjs<br/>Real HTTP + Anchor Check]
+    G --> H[Verified backlink-tracker.md & .csv]
 ```
 
 ---
@@ -65,11 +70,17 @@ See [`examples/`](./examples/) for wiring **AgentMail MCP** + browser tools in C
 Everything runs on built-in Node 18+ APIs (zero `npm install` needed):
 
 ```bash
-# Seed backlink-tracker.csv with all 243 targets (or filter by --tier ai / --wave 1 / --free-only)
+# Generate 40+ tailored niche & competitor-mirroring search queries for your exact business
+node scripts/discover-queries.mjs \
+  --category "mobile app marketing" \
+  --audience "iOS and Android founders" \
+  --competitors "AppTweak,SensorTower,Astro"
+
+# Seed backlink-tracker.csv with all 243 baseline targets (or filter by --tier / --wave / --free-only)
 node scripts/check-directories.mjs --seed-csv backlink-tracker.csv
 node scripts/check-directories.mjs --tier mcp-agent --seed-csv mcp-tracker.csv
 
-# Verify all 243 catalog domains still resolve live via DNS
+# Verify all 243 baseline domains still resolve live via DNS
 node scripts/check-directories.mjs --check-dns
 
 # Verify every Live URL in your tracker actually links to your domain
@@ -89,8 +100,10 @@ For each `Live` row, `verify-links.mjs` fetches the page (following redirects), 
 
 ## What's Inside
 
-- [`skills/submit-everywhere/SKILL.md`](./skills/submit-everywhere/SKILL.md) — Installable Agent Skill for Claude Code, Cursor, Codex, and OpenClaw
-- [`PROMPT.md`](./PROMPT.md) — Standalone copy-paste prompt for Replit Agent or browser agent chats
+- [`AGENTS.md`](./AGENTS.md) — Universal agent instructions read natively by Codex, Cursor, Windsurf, Replit Agent, OpenClaw, and Claude Code
+- [`skills/submit-everywhere/SKILL.md`](./skills/submit-everywhere/SKILL.md) — Installable Agent Skill (`npx skills add Jeffhantouli/submit-everywhere`)
+- [`PROMPT.md`](./PROMPT.md) — Standalone copy-paste prompt (just paste your Website URL and let the agent discover + submit)
+- [`scripts/discover-queries.mjs`](./scripts/discover-queries.mjs) — Generates 40+ tailored vertical, competitor-mirroring, resource-page, newsletter, and local search queries for any business + deduplicates discoveries into CSV
 - [`data/directories.json`](./data/directories.json) — **243 DNS-verified targets across 14 tiers** (42 SaaS & review sites, 29 AI directories, 29 high-DR content/profile platforms, 21 newsletters, 20 MCP & agent registries, 18 communities, 16 flagship launchpads, 15 indie launch boards, 13 press/blog directories, 10 active GitHub awesome lists, 10 integration marketplaces, 8 design/martech showcases, 7 no-code directories, 5 dev/OSS indexes)
 - [`scripts/check-directories.mjs`](./scripts/check-directories.mjs) — Filter by wave/tier/pricing, seed CSV trackers, or live-check DNS across all 243 targets
 - [`templates/product-brief.md`](./templates/product-brief.md) — Fill-once product brief with 40 / 60 / 160 / 500-character copy buckets + 3 audience angle variants
