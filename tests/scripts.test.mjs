@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectHtmlForBacklink, parseCsv, serializeCsv, verifySingleUrl } from "../scripts/verify-links.mjs";
 import { buildTrackerSummary } from "../scripts/tracker-summary.mjs";
+import { filterDirectories, loadDirectories } from "../scripts/check-directories.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -42,16 +43,20 @@ after(async () => {
 });
 
 describe("data/directories.json", () => {
-  test("contains valid unique entries across waves 1-4", () => {
-    const raw = JSON.parse(fs.readFileSync(path.join(rootDir, "data/directories.json"), "utf8"));
-    assert.ok(Array.isArray(raw.targets) && raw.targets.length >= 50);
+  test("contains 200+ valid unique entries across waves 1-4 and filters cleanly", () => {
+    const targets = loadDirectories();
+    assert.ok(Array.isArray(targets) && targets.length >= 200, `Expected >=200 targets, got ${targets.length}`);
     const ids = new Set();
-    for (const t of raw.targets) {
+    for (const t of targets) {
       assert.ok(t.id && !ids.has(t.id), `Duplicate or empty id: ${t.id}`);
       ids.add(t.id);
-      assert.ok(t.name && /^https?:\/\//.test(t.url));
+      assert.ok(t.name && t.tier && /^https?:\/\//.test(t.url));
       assert.ok([1, 2, 3, 4].includes(t.wave));
     }
+    const aiOnly = filterDirectories(targets, { tier: "ai" });
+    assert.ok(aiOnly.length >= 20);
+    const wave1Free = filterDirectories(targets, { wave: 1, freeOnly: true });
+    assert.ok(wave1Free.length >= 10);
   });
 });
 

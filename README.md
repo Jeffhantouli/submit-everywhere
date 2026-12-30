@@ -4,7 +4,7 @@
 
 Every launch ends up stalled on the same 15 hours of repetitive form filling: signing up on 60 directories, clicking email verification links, adapting descriptions to 60/160/500-character limits, and checking whether the backlinks ever went live.
 
-**submit-everywhere** turns that entire grind into a structured 5-wave agent workflow with a dedicated AgentMail inbox, 60 curated starting targets, clean human handoff for CAPTCHAs/paid/OAuth, and a zero-dependency Node.js backlink verifier that checks real HTML `<a>` anchors so your agent can't hallucinate live links.
+**submit-everywhere** turns that entire grind into a structured 5-wave agent workflow with a dedicated AgentMail inbox, **243 DNS-verified starting targets across 14 categories** (plus live niche web discovery), clean human handoff for CAPTCHAs/paid/OAuth, and a zero-dependency Node.js backlink verifier that checks real HTML `<a>` anchors so your agent can't hallucinate live links.
 
 ```mermaid
 flowchart LR
@@ -60,11 +60,18 @@ See [`examples/`](./examples/) for wiring **AgentMail MCP** + browser tools in C
 
 ---
 
-## Built-In Zero-Dependency Verification CLI
+## Built-In Zero-Dependency CLI Tools
 
-AI agents sometimes report a submission as "Live" when it's actually pending review, behind a redirect, or missing your URL. Run the included verifier (Node 18+, zero runtime dependencies):
+Everything runs on built-in Node 18+ APIs (zero `npm install` needed):
 
 ```bash
+# Seed backlink-tracker.csv with all 243 targets (or filter by --tier ai / --wave 1 / --free-only)
+node scripts/check-directories.mjs --seed-csv backlink-tracker.csv
+node scripts/check-directories.mjs --tier mcp-agent --seed-csv mcp-tracker.csv
+
+# Verify all 243 catalog domains still resolve live via DNS
+node scripts/check-directories.mjs --check-dns
+
 # Verify every Live URL in your tracker actually links to your domain
 node scripts/verify-links.mjs backlink-tracker.csv --domain yourproduct.com --write
 
@@ -84,7 +91,8 @@ For each `Live` row, `verify-links.mjs` fetches the page (following redirects), 
 
 - [`skills/submit-everywhere/SKILL.md`](./skills/submit-everywhere/SKILL.md) — Installable Agent Skill for Claude Code, Cursor, Codex, and OpenClaw
 - [`PROMPT.md`](./PROMPT.md) — Standalone copy-paste prompt for Replit Agent or browser agent chats
-- [`data/directories.json`](./data/directories.json) — **60 curated, real startup, SaaS, AI, dev, MCP, review, and newsletter targets** sorted by wave
+- [`data/directories.json`](./data/directories.json) — **243 DNS-verified targets across 14 tiers** (42 SaaS & review sites, 29 AI directories, 29 high-DR content/profile platforms, 21 newsletters, 20 MCP & agent registries, 18 communities, 16 flagship launchpads, 15 indie launch boards, 13 press/blog directories, 10 active GitHub awesome lists, 10 integration marketplaces, 8 design/martech showcases, 7 no-code directories, 5 dev/OSS indexes)
+- [`scripts/check-directories.mjs`](./scripts/check-directories.mjs) — Filter by wave/tier/pricing, seed CSV trackers, or live-check DNS across all 243 targets
 - [`templates/product-brief.md`](./templates/product-brief.md) — Fill-once product brief with 40 / 60 / 160 / 500-character copy buckets + 3 audience angle variants
 - [`templates/backlink-tracker.csv`](./templates/backlink-tracker.csv) & [`templates/backlink-tracker.md`](./templates/backlink-tracker.md) — Persistent wave-by-wave submission tracker
 - [`scripts/verify-links.mjs`](./scripts/verify-links.mjs) — Zero-dependency HTTP + HTML anchor backlink verifier
