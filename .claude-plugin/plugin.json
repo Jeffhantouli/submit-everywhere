@@ -1,7 +1,7 @@
 {
   "name": "submit-everywhere",
-  "version": "1.2.0",
-  "description": "Autonomous SEO, backlink & directory launch-sweep skill using Browser automation + AgentMail auto-verification and real HTML anchor verification.",
+  "version": "2.0.0",
+  "description": "Autonomous backlink & directory launch engine with 1-command site analyzer, HTML Mission Control dashboard, stateful MCP server, 243+ DNS-verified baseline targets, competitor mirroring, and Playwright + AgentMail runner.",
   "author": {
     "name": "Jeff Hantouli",
     "url": "https://github.com/Jeffhantouli"
@@ -9,6 +9,15 @@
   "homepage": "https://github.com/Jeffhantouli/submit-everywhere",
   "repository": "https://github.com/Jeffhantouli/submit-everywhere",
   "license": "MIT",
-  "keywords": ["seo", "backlinks", "directories", "agentmail", "launch", "distribution"],
-  "skills": "./skills/"
+  "keywords": [
+    "seo",
+    "backlinks",
+    "geo",
+    "mcp-server",
+    "directories",
+    "agentmail",
+    "playwright",
+    "launch",
+    "distribution"
+  ]
 }

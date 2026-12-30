@@ -1,9 +1,12 @@
 {
   "name": "submit-everywhere",
-  "version": "1.2.0",
-  "description": "Universal autonomous backlink & directory launch-sweep Agent Skill (Browser + AgentMail): reads your site, reverse-engineers competitor listings, curates maximum tailored links beyond 243 baseline targets, auto-verifies emails, and checks live HTML anchors.",
+  "version": "2.0.0",
+  "description": "Autonomous backlink & directory launch engine: 1-command site analyzer & readiness audit, interactive HTML Mission Control dashboard, stateful MCP server, 243+ DNS-verified baseline targets + competitor backlink mirroring, and Playwright + AgentMail autonomous runner.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "submit-everywhere": "./bin/submit-everywhere.mjs"
+  },
   "homepage": "https://github.com/Jeffhantouli/submit-everywhere",
   "repository": {
     "type": "git",
@@ -14,10 +17,13 @@
   },
   "keywords": [
     "agent-skills",
+    "mcp",
+    "mcp-server",
     "claude-code",
     "cursor",
     "codex",
     "agentmail",
+    "playwright",
     "backlinks",
     "seo",
     "geo",
@@ -29,6 +35,8 @@
     "node": ">=18.18.0"
   },
   "scripts": {
+    "cli": "node bin/submit-everywhere.mjs",
+    "mcp": "node bin/submit-everywhere.mjs mcp",
     "discover": "node scripts/discover-queries.mjs",
     "seed": "node scripts/check-directories.mjs --seed-csv backlink-tracker.csv",
     "check-dns": "node scripts/check-directories.mjs --check-dns",

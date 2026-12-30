@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "playwright": {
+    "submit-everywhere": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
+      "args": ["-y", "github:Jeffhantouli/submit-everywhere", "mcp"]
     },
     "agentmail": {
       "command": "npx",
@@ -10,6 +10,10 @@
       "env": {
         "AGENTMAIL_API_KEY": "YOUR_AGENTMAIL_API_KEY"
       }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
     }
   }
 }
