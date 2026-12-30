@@ -1,0 +1,14 @@
+{
+  "name": "submit-everywhere-marketplace",
+  "owner": {
+    "name": "Jeff Hantouli",
+    "url": "https://github.com/Jeffhantouli"
+  },
+  "plugins": [
+    {
+      "name": "submit-everywhere",
+      "source": "./",
+      "description": "Autonomous backlink, directory & launch-sweep Agent Skill powered by Browser + AgentMail."
+    }
+  ]
+}
