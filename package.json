@@ -15,6 +15,7 @@
     "skills/",
     "templates/",
     "examples/",
+    "assets/",
     "AGENTS.md",
     "PROMPT.md",
     "README.md",

@@ -1,5 +1,9 @@
 # submit-everywhere
 
+<p align="center">
+  <img src="./assets/hero.png" alt="submit-everywhere — One URL in. Verified backlinks out." width="100%" />
+</p>
+
 Give your AI agent your website URL. It finds directories, GitHub awesome lists, and newsletters that fit your product, creates a dedicated [AgentMail](https://agentmail.to) inbox, submits your site in batches, clicks the verification emails, and checks which backlinks actually went live.
 
 Works with **Claude Code, Cursor, Codex, Replit Agent, OpenClaw**, or straight from your terminal. Zero mandatory dependencies. MIT licensed.
